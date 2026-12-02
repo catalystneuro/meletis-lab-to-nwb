@@ -139,6 +139,11 @@ checked in its registry.
 - Experimenters: Mantas, Ioannis (ORCID 0000-0001-6288-5439), Contestabile, Alessandro
   (ORCID 0000-0001-6528-1403), Skara, Vasiliki (ORCID 0000-0002-0017-6116). The ORCIDs are in the
   Crossref author lists of two Meletis lab papers (10.1126/sciadv.adx9450, 10.1101/2025.09.09.675138).
+- Genotype: the `line` column disagrees between the lab's tables for 12 mice. The lab confirmed their
+  genotypes in December 2026 and said that the open field table is normally the more accurate one.
+  The values are in `LAB_CONFIRMED_GENOTYPES` in `meletis_lab_to_nwb/genotype.py`: `WT` (injected with
+  dLight) for 776769, 776770, 796284, 796287, 802369, 802372, 821709, 821710, 829248, 842388 and 842395,
+  and `Anxa1-Flp` for 687662.
 - Strain: wild-type subjects (genotype `WT`) are written with strain `C57BL/6NCrl` and linked to
   RRID:IMSR_CRL:027, because the paper's Methods say the C57BL/6N mice came from Charles River. Transgenic
   subjects keep strain `C57BL/6N` without a term. DAT-Cre is probably RRID:IMSR_JAX:006660, but the paper

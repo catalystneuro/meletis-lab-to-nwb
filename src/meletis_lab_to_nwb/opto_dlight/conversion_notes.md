@@ -50,7 +50,11 @@ opto+dLight/
 ## Session/Subject Mapping (from details.csv)
 
 - 20 sessions total, 4 mice (776769, 776770, 802369, 802372)
-- All anxa1-flp line
+- The `line` column of `details.csv` is `anxa1-flp` for all four mice. The lab confirmed in December 2026
+  that these mice are wild-type mice injected with dLight, as in the open field table, so the subject
+  genotype is written as `WT` (`LAB_CONFIRMED_GENOTYPES` in `meletis_lab_to_nwb/genotype.py`). The
+  ChRmine virus is still selected from the `line` column, so the files describe the Flp-dependent
+  construct (Addgene #137160) that the paper reports for the Anxa1-flp mice.
 - Two recording sites (details.csv `group` codes → article nomenclature):
   - `dStr` → `dCP` (dorsal caudoputamen): mice 776769, 776770 (10 sessions)
   - `vStr` → `cCP` (central caudoputamen): mice 802369, 802372 (10 sessions)

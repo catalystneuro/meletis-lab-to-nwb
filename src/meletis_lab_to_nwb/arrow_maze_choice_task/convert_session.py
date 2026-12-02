@@ -10,7 +10,7 @@ from neuroconv.tools.nwb_helpers import make_nwbfile_from_metadata
 from neuroconv.utils import dict_deep_update, load_dict_from_file
 
 from meletis_lab_to_nwb.arrow_maze_choice_task import ArrowMazeChoiceTaskNWBConverter
-from meletis_lab_to_nwb.genotype import get_strain, normalize_genotype
+from meletis_lab_to_nwb.genotype import get_genotype, get_strain
 from meletis_lab_to_nwb.session_metadata import add_session_metadata
 
 
@@ -100,7 +100,7 @@ def session_to_nwb(
     metadata["Subject"].update(
         subject_id=subject_id,
         sex=sex if sex in ("M", "F") else "U",
-        genotype=normalize_genotype(details_row.get("line")),
+        genotype=get_genotype(subject_id=subject_id, line=details_row.get("line")),
     )
     if details_row["DoB"] in ("NA", ""):
         # The lab has no date of birth for this mouse; use the age range stated in the paper (2-6 months).

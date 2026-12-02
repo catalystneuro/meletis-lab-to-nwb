@@ -5,8 +5,10 @@ from pathlib import Path
 import pytest
 
 from meletis_lab_to_nwb.genotype import (
+    LAB_CONFIRMED_GENOTYPES,
     check_genotype_consistency,
     find_genotype_conflicts,
+    get_genotype,
     normalize_genotype,
     read_genotype_per_subject,
 )
@@ -67,7 +69,7 @@ def test_normalize_genotype_is_stable():
 @pytest.mark.parametrize("sub_conversion_name", SUB_CONVERSION_NAMES)
 def test_every_sub_conversion_uses_the_shared_functions(sub_conversion_name):
     convert_session_text = (PACKAGE_PATH / sub_conversion_name / "convert_session.py").read_text()
-    assert "normalize_genotype(details_row" in convert_session_text
+    assert "get_genotype(subject_id=subject_id, line=details_row" in convert_session_text
 
     convert_all_sessions_text = (PACKAGE_PATH / sub_conversion_name / "convert_all_sessions.py").read_text()
     assert "check_genotype_consistency(data_dir_path=data_dir_path)" in convert_all_sessions_text
@@ -146,4 +148,36 @@ def test_check_fails_for_two_lines_within_one_file(tmp_path):
     _write_details_file(tmp_path / "oft", [("700001", "anxa1-flp"), ("700001", "WT")])
 
     with pytest.raises(ValueError, match="700001: 'Anxa1-Flp' in oft; 'WT' in oft"):
+        check_genotype_consistency(data_dir_path=tmp_path / "oft")
+
+
+def test_get_genotype_uses_the_lab_confirmed_genotype():
+    # 776769 is `anxa1-flp` in the opto+dLight and water consumption tables and `WT` in the open field table.
+    assert get_genotype(subject_id="776769", line="anxa1-flp") == "WT"
+    assert get_genotype(subject_id="776769", line="WT") == "WT"
+    # 687662 is `dat_cre` in the water consumption table.
+    assert get_genotype(subject_id="687662", line="dat_cre") == "Anxa1-Flp"
+    # A subject that is not listed gets the normalized value of its own row.
+    assert get_genotype(subject_id="700001", line="dat_cre") == "DAT-Cre"
+    assert get_genotype(subject_id="700001", line=None) == ""
+
+
+def test_lab_confirmed_genotypes_are_canonical():
+    assert len(LAB_CONFIRMED_GENOTYPES) == 12
+    for subject_id, genotype in LAB_CONFIRMED_GENOTYPES.items():
+        assert "_" not in subject_id
+        assert normalize_genotype(genotype) == genotype
+
+
+def test_check_passes_for_a_subject_with_a_lab_confirmed_genotype(tmp_path):
+    _write_details_file(tmp_path / "oft", [("776769", "WT"), ("700001", "WT")])
+    _write_details_file(tmp_path / "water_consumption", [("776769", "anxa1-flp")])
+    _write_details_file(tmp_path / "opto+dLight", [("776769", "anxa1-flp")])
+
+    for folder_name in ["oft", "water_consumption", "opto+dLight"]:
+        check_genotype_consistency(data_dir_path=tmp_path / folder_name)
+
+    # A conflict of another subject is still reported.
+    _write_details_file(tmp_path / "water_consumption", [("776769", "anxa1-flp"), ("700001", "dat_cre")])
+    with pytest.raises(ValueError, match="1 subject"):
         check_genotype_consistency(data_dir_path=tmp_path / "oft")

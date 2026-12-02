@@ -44,6 +44,46 @@ def normalize_genotype(line: str | None) -> str:
     return "/".join(CANONICAL_LINE_NAMES.get(part.lower().replace("_", "-"), part) for part in parts if part)
 
 
+# Mice whose `line` differs between the details.csv files, with the genotype the lab confirmed in
+# December 2026. The 11 wild-type mice were injected with dLight and are `WT` in the open field
+# table; the water consumption and opto+dLight tables list them as `anxa1-flp` or `dat_cre`.
+# Mouse 687662 is `anxa1-flp` in the open field table and `dat_cre` in the water consumption table.
+# The lab also said that the open field table is normally the more accurate one.
+LAB_CONFIRMED_GENOTYPES = {
+    "687662": "Anxa1-Flp",
+    "776769": "WT",
+    "776770": "WT",
+    "796284": "WT",
+    "796287": "WT",
+    "802369": "WT",
+    "802372": "WT",
+    "821709": "WT",
+    "821710": "WT",
+    "829248": "WT",
+    "842388": "WT",
+    "842395": "WT",
+}
+
+
+def get_genotype(*, subject_id: str, line: str | None) -> str:
+    """Return the genotype to write for a subject.
+
+    Parameters
+    ----------
+    subject_id : str
+        The subject ID as written in the NWB files ("_" replaced by "-").
+    line : str or None
+        The value of the ``line`` column of the ``details.csv`` row of the session.
+
+    Returns
+    -------
+    str
+        The genotype in ``LAB_CONFIRMED_GENOTYPES`` if the subject is listed there, otherwise
+        ``normalize_genotype(line)``.
+    """
+    return LAB_CONFIRMED_GENOTYPES.get(subject_id, normalize_genotype(line))
+
+
 def read_genotype_per_subject(details_file_path: str | Path) -> dict[str, set[str]]:
     """Read the genotypes listed for every subject in one ``details.csv`` file.
 
@@ -105,7 +145,8 @@ def check_genotype_consistency(*, data_dir_path: str | Path) -> None:
     The ``details.csv`` of ``data_dir_path`` is compared with itself and with the ``details.csv``
     of every folder next to it (the other sub-experiments). Only subjects listed in
     ``data_dir_path / "details.csv"`` are checked. Which genotype is right for a mouse is for
-    the lab to say, so nothing is chosen here.
+    the lab to say, so nothing is chosen here. Subjects in ``LAB_CONFIRMED_GENOTYPES`` are not
+    reported, because the lab has given their genotype.
 
     Parameters
     ----------
@@ -125,7 +166,7 @@ def check_genotype_consistency(*, data_dir_path: str | Path) -> None:
     conflicts = {
         subject_id: experiments_per_genotype
         for subject_id, experiments_per_genotype in find_genotype_conflicts(list(details_file_paths)).items()
-        if subject_id in subject_ids
+        if subject_id in subject_ids and subject_id not in LAB_CONFIRMED_GENOTYPES
     }
     if not conflicts:
         return
@@ -141,7 +182,7 @@ def check_genotype_consistency(*, data_dir_path: str | Path) -> None:
         f"The 'line' column of the details.csv files gives more than one genotype for {len(conflicts)} "
         f"subject(s) of '{data_dir_path.name}':\n"
         + "\n".join(lines)
-        + "\nAsk the lab which genotype is right and correct the details.csv files before converting."
+        + "\nAsk the lab which genotype is right, then correct the details.csv files or add the subject to LAB_CONFIRMED_GENOTYPES."
     )
 
 
